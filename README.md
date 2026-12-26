@@ -15,7 +15,11 @@ In the original study, SOTIP revealed a gradient in spatial heterogeneity across
 
 *Workflow from [Yuan et al. (2022), Fig. 1](https://www.nature.com/articles/s41467-022-34867-5/figures/1), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
 
-**[Tutorials](https://sotip-docs.readthedocs.io/en/latest/)**
+## Tutorials
+
+1. [Spatial heterogeneity in mouse cortex](https://sotip-docs.readthedocs.io/en/latest/tutorials/02_osmfish.html)
+2. [Spatial domain identification in human cortex](https://sotip-docs.readthedocs.io/en/latest/tutorials/03_visium.html)
+3. [Differential microenvironment analysis in liver fibrosis](https://sotip-docs.readthedocs.io/en/latest/tutorials/04_liver.html)
 
 ## Disclaimer
 
