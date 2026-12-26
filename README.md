@@ -2,8 +2,6 @@
 
 ## Microenvironment modeling with spatial omics data
 
-**[Tutorials](https://sotip-docs.readthedocs.io/en/latest/)**
-
 ### Developers
 
 Zhiyuan Yuan (zhiyuan AT fudan DOT edu DOT cn)\
@@ -16,6 +14,8 @@ In the original study, SOTIP revealed a gradient in spatial heterogeneity across
 ![SOTIP workflow showing how spatial measurements and cell states form a microenvironment graph for three analyses](.github/sotip-workflow.png)
 
 *Workflow from [Yuan et al. (2022), Fig. 1](https://www.nature.com/articles/s41467-022-34867-5/figures/1), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
+
+**[Tutorials](https://sotip-docs.readthedocs.io/en/latest/)**
 
 ## Disclaimer
 
