@@ -46,20 +46,17 @@ def prepare_microenvironments(adata, *, spatial_neighbors, cls_key="leiden",
 
 
 def _emd_graph(matrix, n_neighbors):
-    """Use the original Scanpy implementation or its underlying UMAP operations."""
+    """Build UMAP and PAGA inputs from the same self-inclusive neighbor list."""
     n_obs = matrix.shape[0]
-    if hasattr(sc.neighbors, "compute_neighbors_umap") and hasattr(
-            sc.neighbors, "_compute_connectivities_umap"):
-        indices, distances, _ = sc.neighbors.compute_neighbors_umap(
-            matrix, n_neighbors=n_neighbors, metric="precomputed")
-        return sc.neighbors._compute_connectivities_umap(
-            indices, distances, n_obs, n_neighbors)
-
     from umap.umap_ import fuzzy_simplicial_set, nearest_neighbors
 
     indices, distances, _ = nearest_neighbors(
         matrix, n_neighbors, metric="precomputed", metric_kwds={}, angular=False,
         random_state=None)
+    # If more than k observations tie at zero, UMAP can omit the query itself.
+    missing_self = ~np.any(indices == np.arange(n_obs)[:, None], axis=1)
+    indices[missing_self, -1] = np.flatnonzero(missing_self)
+    distances[missing_self, -1] = 0
     graph, _, _ = fuzzy_simplicial_set(
         coo_matrix((n_obs, 1)), n_neighbors, None, None,
         knn_indices=indices, knn_dists=distances)
@@ -68,7 +65,7 @@ def _emd_graph(matrix, n_neighbors):
     keep = (cols >= 0) & (cols != rows)
     sparse_distances = coo_matrix(
         (distances.ravel()[keep], (rows[keep], cols[keep])), shape=matrix.shape)
-    sparse_distances.eliminate_zeros()
+    # Scanpy PAGA counts stored entries, including distinct neighbors at zero EMD.
     return sparse_distances.tocsr(), graph.tocsr()
 
 
@@ -96,10 +93,9 @@ def spatial_domains(adata, *, n_neighbors, min_cls, resolution=1, thresh=0):
     adata.obsp["ME_EMD_mat"] = matrix
     adata.obsp["distances"], adata.obsp["connectivities"] = distances, connectivities
     # Both public graph keys now refer to the EMD graph, not expression kNN.
-    graph = dict(adata.uns["neighbors"])
+    graph = dict(connectivities_key="connectivities", distances_key="distances")
     graph["params"] = dict(n_neighbors=n_neighbors, method="umap", metric="precomputed")
     adata.uns["neighbors"] = graph
     adata.uns["neighbors_EMD"] = {**graph, "params": graph["params"].copy()}
     sc.tl.leiden(adata, neighbors_key="neighbors_EMD", key_added="leiden_EMD", resolution=resolution)
-    sc.tl.paga(adata, groups="leiden_EMD", neighbors_key="neighbors_EMD")
     merge_cls_paga(adata, thresh=thresh, min_cls=min_cls, paga_plot=False)

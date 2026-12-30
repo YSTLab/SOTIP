@@ -26,16 +26,14 @@ def MEidx2ME(I, cls_array, ME_var_names_np_unique):
 
 def MED(adata, use_cls, nn, ME_var_names_np_unique, copy=False, spatial_var="spatial",
         ME_key_added="ME", MEidx_key_added="MEidx"):
-    """Query the same integer coordinates used to fit the spatial kNN model."""
+    """Build spatial neighborhoods in the supplied coordinate units."""
     target = adata.copy() if copy else adata
     positions = np.asarray(target.obsm[spatial_var])
     if (positions.ndim != 2 or not positions.shape[1] or positions.dtype.kind not in "iuf"
-            or not np.isfinite(positions).all() or np.any(positions < -(2**63))
-            or np.any(positions >= 2**63)):
+            or not np.isfinite(positions).all()):
         raise ValueError("Expected a finite spatial coordinate matrix")
     if isinstance(nn, bool) or not isinstance(nn, (int, np.integer)) or not 1 <= nn <= target.n_obs:
         raise ValueError(f"Spatial neighbor count must be between 1 and {target.n_obs}")
-    positions = positions.astype("int64")
     distances, indices = NearestNeighbors(n_neighbors=nn).fit(positions).kneighbors(positions)
     indices = np.take_along_axis(indices, distances.argsort(axis=1), axis=1)
     counts = MEidx2ME(indices, target.obs[use_cls], ME_var_names_np_unique)

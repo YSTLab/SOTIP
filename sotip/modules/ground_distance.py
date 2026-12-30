@@ -17,8 +17,12 @@ def get_cls_center(adata, cls_key, embed_key):
     return squareform(pdist(centers))
 
 
-def _shortest_paths(weights, missing):
-    graph = nx.from_numpy_array(weights)
+def _shortest_paths(weights, missing, adjacency=None):
+    # A supported edge can have zero length when two positions coincide.
+    graph = nx.from_numpy_array(weights if adjacency is None else adjacency)
+    if adjacency is not None:
+        for i, j in graph.edges:
+            graph[i][j]["weight"] = weights[i, j]
     distances = np.full(weights.shape, missing, dtype=float)
     for source, paths in nx.all_pairs_dijkstra_path_length(graph):
         for target, length in paths.items():
@@ -30,13 +34,24 @@ def _shortest_paths(weights, missing):
 def _guided_distance(paga, threshold):
     positions = squareform(pdist(paga["pos"]))
     connections = paga["connectivities"].toarray()
-    adjacent = (connections >= threshold).astype(int)
-    isolated = np.flatnonzero(adjacent.sum(axis=0) == 0)
-    for index in isolated:
-        closest = np.argmax(connections[:, index])
-        adjacent[index, closest] = adjacent[closest, index] = 1
-    distances = _shortest_paths(positions * adjacent, -np.inf)
-    np.nan_to_num(distances, copy=False, neginf=2 * distances.max())
+    np.fill_diagonal(connections, 0)
+    adjacent = (connections > 0) & (connections >= threshold)
+    # Restore only observed links. Keep all equal maxima to avoid order bias.
+    for index in np.flatnonzero(~adjacent.any(axis=0)):
+        links = connections[:, index]
+        strongest = links.max()
+        if strongest > 0:
+            tied = links == strongest
+            adjacent[index, tied] = adjacent[tied, index] = True
+
+    distances = _shortest_paths(positions, np.inf, adjacent)
+    unreachable = np.isinf(distances)
+    if unreachable.any():
+        # Retain the original cross-component cost when its scale is defined.
+        largest = distances[~unreachable].max()
+        if largest == 0:
+            raise ValueError("Cannot scale disconnected PAGA distances without a positive path")
+        distances[unreachable] = 2 * largest
     return distances
 
 
