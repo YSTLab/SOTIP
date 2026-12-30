@@ -2,6 +2,8 @@
 
 ## Microenvironment modeling with spatial omics data
 
+Following organizational changes, we moved the SOTIP repository to [YSTLab](https://github.com/YSTLab) to simplify ongoing maintenance.
+
 ### Developers
 
 Zhiyuan Yuan (zhiyuan AT fudan DOT edu DOT cn)\
